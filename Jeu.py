@@ -30,7 +30,7 @@ coeur_redimention = pygame.transform.scale(coeur, (24, 20))
 liste_balles = []  # lasers en vol
 compteur = 0  # images ecoulees depuis le dernier tir
 
-liste_tours = [la_tour]
+liste_tours = [la_tour] 
 
 compteur_apparition = 0 # images ecoulees depuis le dernier ennemi cree
 
@@ -52,8 +52,6 @@ police_gameOver = pygame.font.Font(chemin_police, 48)
 police_message = pygame.font.Font(chemin_police, 16)
 police_score = pygame.font.Font(chemin_police, 16)
 game_over = False
-
-
 
 
 horloge = pygame.time.Clock() # sert a limiter le jeu a 60 images par seconde
@@ -114,6 +112,7 @@ while running : # boucle infinie pour laisser la fenêtre ouverte
 
     x_mouse , y_mouse = pygame.mouse.get_pos()
     if x_mouse < la_tour.position + 64 and x_mouse > la_tour.position and y_mouse < la_tour.hauteur + 64 and y_mouse > la_tour.hauteur :
+        pygame.draw.circle(screen, (255, 255, 255), (la_tour.position + 32, la_tour.hauteur + 32), la_tour.portee, 1)
         texte = police_score.render(f"{la_tour.prix_amelioration}", True, (0, 0, 0))
         screen.blit(texte, (la_tour.position, la_tour.hauteur - 20))
         screen.blit(piece_image, (la_tour.position + texte.get_width() + 2, la_tour.hauteur - 28)) # la piece vient juste apres le texte
@@ -122,34 +121,32 @@ while running : # boucle infinie pour laisser la fenêtre ouverte
             piece -= la_tour.prix_amelioration # chaque clic coute 10 pieces
             la_tour.prix_amelioration = (la_tour.prix_amelioration * 3)//2 # le prix de l'amelioration double a chaque fois
 
-    if event.type == pygame.MOUSEBUTTONDOWN and event.button == 3  :
-        img = pygame.transform.rotate(la_tour.image, angle)
-        # recentrage obligatoire : rotate() agrandit l'image, +32 = demi-taille de la tour
-        screen.blit(img, img.get_rect(center=(la_tour.position + 32, la_tour.hauteur + 32)))
-
-
-
     # le coeur est dessine avant les ennemis pour qu'ils passent devant
     screen.blit(coeur, coeur_rect)
 
-    # visee : sur le premier ennemi de la liste (le plus avance)
-    if liste_ennemis :
-        cible = liste_ennemis[0]
-        dx, dy = cible.position - la_tour.position - 8, cible.hauteur - la_tour.hauteur - 8
-        # angle en degres ; -90 car les canons de tour.png pointent vers le haut
-        angle = -math.degrees(math.atan2(dy, dx)) - 90
-
+    # tir continu : un laser toutes les la_tour.cadence images, vers l'ennemi
+    for x in liste_tours :
+        cible = None
+        for y in liste_ennemis : # on cherche le premier ennemi dans la portée de la tour
+            dx, dy = y.position - x.position - 8, y.hauteur - x.hauteur - 8
+            distance = math.sqrt(dx**2 + dy**2)  # distance entre la tour et l'ennemi
+            if distance < x.portee :
+                cible = y
+                break # on ne tire que sur le premier ennemi dans la portée
+        if cible is not None:
+            # angle en degres ; -90 car les canons de tour.png pointent vers le haut
+            angle = -math.degrees(math.atan2(dy, dx)) - 90
+            compteur += 1
+            if compteur >= x.cadence :
+                compteur = 0
+                # le laser part du centre de la tour, vers l'ennemi
+                liste_balles.append(Classe.Balle(x.position + 32, x.hauteur + 32, dx, dy,x.degats))
+        
+    
     img = pygame.transform.rotate(la_tour.image, angle)
     # recentrage obligatoire : rotate() agrandit l'image, +32 = demi-taille de la tour
     screen.blit(img, img.get_rect(center=(la_tour.position + 32, la_tour.hauteur + 32)))
 
-    # tir continu : un laser toutes les la_tour.cadence images, vers l'ennemi
-    for x in liste_tours :
-        if liste_ennemis : # plus d'ennemi a l'ecran : la tour ne tire pas
-            compteur += 1
-            if compteur >= x.cadence :
-                compteur = 0
-                liste_balles.append(Classe.Balle(x.position + 32, x.hauteur + 32, dx, dy,x.degats)) # le laser part du centre de la tour, vers l'ennemi
 
     # apparition d'un nouvel ennemi toutes les INTERVALLE_APPARITION images
     compteur_apparition += 1
@@ -176,17 +173,15 @@ while running : # boucle infinie pour laisser la fenêtre ouverte
         if balle.position < 0 or balle.position > 900 or balle.hauteur < 0 or balle.hauteur > 600 :
             liste_balles.remove(balle) # suppression de la balle si elle sort de l'écran
         
-        elif liste_ennemis and balle.position < liste_ennemis[0].position + 64 and balle.position > liste_ennemis[0].position - 64 and balle.hauteur < liste_ennemis[0].hauteur + 64 and balle.hauteur > liste_ennemis[0].hauteur - 64 :
-            liste_ennemis[0].prendre_degats(balle.degats) # l'ennemi prend les degats de la balle
-            if liste_ennemis[0].vivant == False : # si l'ennemi est mort
-                liste_ennemis.remove(liste_ennemis[0]) # suppression du premier ennemi si il est touché
-                score += 120 # gain par ennemi detruit
-                piece += 6 # pieces gagnees par ennemi detruit
-            liste_balles.remove(balle) # suppression de la balle si elle touche l'ennemi
-
-
-
-        
+        for ennemi in liste_ennemis[:] :  # copie : on retire des ennemis pendant le parcours
+            if balle.position < ennemi.position + 64 and balle.position > ennemi.position - 64 and balle.hauteur < ennemi.hauteur + 64 and balle.hauteur > ennemi.hauteur - 64 :
+                ennemi.prendre_degats(balle.degats) # l'ennemi prend les degats de la balle
+                if ennemi.vivant == False : # si l'ennemi est mort
+                    liste_ennemis.remove(ennemi) # suppression de l'ennemi si il est touché
+                    score += 120 # gain par ennemi detruit
+                    piece += 6 # pieces gagnees par ennemi detruit
+                liste_balles.remove(balle) # suppression de la balle si elle touche l'ennemi
+                break  # on ne peut toucher qu'un seul ennemi par balle     
 
     pygame.display.update() # affiche tout ce qui vient d'etre dessine
     horloge.tick(60) # 60 images par seconde au maximum

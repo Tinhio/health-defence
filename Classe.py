@@ -56,7 +56,7 @@ class Tour ():
         infos = Types_tours[type_tour]
         self.image = pygame.image.load(infos['image'])
         self.position = 400
-        self.hauteur = 200
+        self.hauteur = 250
         self.cadence = infos['cadence']  # nombre d'images entre deux tirs
         self.portee = infos['portee']  # distance maximale de tir
         self.degats = infos['degats']  # dégâts infligés par le tir
