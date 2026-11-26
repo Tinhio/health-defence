@@ -1,8 +1,10 @@
 import pygame # importation de la librairie pygame
 import Classe
+import Menu # menu d'accueil
 import sys # pour fermer correctement l'application
-from random import randint
-import math # atan2 et degrees : calcul de l'angle de visee de la tour
+import math
+
+import Menu_options # ecran d'options (touche Echap)
 
 # lancement des modules inclus dans pygame
 pygame.init() 
@@ -18,8 +20,7 @@ mechant = Classe.Ennemi_1() # premier ennemi de la partie
 liste_ennemis.append(mechant)
 
 # creation de la tour posee sur la carte
-la_tour = Classe.Tour('tour_de_base') 
-# coeur a defendre : pose au bout du chemin, juste avant la sortie
+la_tour = Classe.Tour('tour_de_base') # tour de base, pas encore amelioree
 coeur = pygame.image.load('Image/coeur.png')
 fin_x, fin_y = Classe.coordonnees[-1]  # dernier point du parcours
 coeur_rect = coeur.get_rect(center=(fin_x - 70, fin_y + 24))  # centre sur la piste
@@ -34,7 +35,7 @@ liste_tours = [la_tour]
 
 compteur_apparition = 0 # images ecoulees depuis le dernier ennemi cree
 
-angle = 0  # orientation de la tour (0 = droite quand il n'y a plus d'ennemi)
+angle = 0  # orientation de la tour 
 
 vie = 3 # vies restantes : autant de coeurs affiches en haut
 
@@ -43,18 +44,27 @@ score = 0 # points gagnes
 piece = 20 # argent de depart : de quoi payer une tour de base (20 pieces)
 
 # piece de monnaie affichee apres le texte Argent (pygame ne lit pas le .avif : version png)
-# minuscules obligatoires : 'piece.png' existe vraiment sous ce nom
 piece_image = pygame.transform.scale(pygame.image.load('Image/piece.png'), (32, 32))
 
 # police pixel art style arcade (Police Press Start 2P, dossier Font/)
 chemin_police = 'Font/PressStart2P-Regular.ttf'
-police_gameOver = pygame.font.Font(chemin_police, 48)
-police_message = pygame.font.Font(chemin_police, 16)
+police_gameOver = pygame.font.Font(chemin_police, 64)
+police_message = pygame.font.Font(chemin_police, 24)
 police_score = pygame.font.Font(chemin_police, 16)
 game_over = False
 
+tir_sound = pygame.mixer.Sound('Son/tir.wav')
+mort_sound = pygame.mixer.Sound('Son/mort.wav')
+ennemis_sound = pygame.mixer.Sound('Son/ennemis.wav')
+sons_bruitages = [tir_sound, mort_sound, ennemis_sound]
+
+
 
 horloge = pygame.time.Clock() # sert a limiter le jeu a 60 images par seconde
+
+# menu d'accueil : la partie ne demarre qu'apres un clic sur JOUER
+Menu.menu_accueil(screen, fond, sons_bruitages)
+
 
 ### BOUCLE DE JEU  ###
 running = True # variable pour laisser la fenêtre ouverte
@@ -84,18 +94,33 @@ while running : # boucle infinie pour laisser la fenêtre ouverte
             piece = 20 # l'argent repart au montant de depart
             prix = 10 # le prix de l'amelioration repart de zero
 
+        if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE : # touche Echap
+            Menu_options.menu_options(screen, fond, sons_bruitages) # options en pause
+
+        # achat de l'amelioration : le clic est traite ici, dans la boucle des evenements
+        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1 :
+            x_clic, y_clic = event.pos
+            if la_tour.position < x_clic < la_tour.position + 64 and la_tour.hauteur < y_clic < la_tour.hauteur + 64 and piece >= la_tour.prix_amelioration :
+                la_tour.cadence -= 2 # cadence de tir plus rapide si on clique sur la tour
+                piece -= la_tour.prix_amelioration # chaque clic coute le prix affiche
+                la_tour.prix_amelioration = (la_tour.prix_amelioration * 3)//2 # le prix augmente a chaque amelioration
+
+
     # partie perdue : on affiche l'ecran de fin et on arrete la simulation
     if game_over :
-        screen.fill((30,30,30))
+        voile = pygame.Surface((900, 600), pygame.SRCALPHA)
+        voile.fill((0, 0, 0, 200))
+        screen.blit(fond, (0, 0))
+        screen.blit(voile, (0, 0))
         texte = police_gameOver.render("GAME OVER", True, (255, 0, 0))
-        screen.blit(texte, texte.get_rect(center=(450, 300)))  # centré dans la fenêtre 900x600
+        screen.blit(texte, texte.get_rect(center=(450, 200)))  # centré dans la fenêtre 900x600
         texte = police_message.render(f"Score : {score}", True, (255, 0, 0))
-        screen.blit(texte, texte.get_rect(center=(450, 400)))
+        screen.blit(texte, texte.get_rect(center=(450, 280)))
         texte = police_message.render("Appuie sur R pour recommencer", True, (255, 0, 0))
         screen.blit(texte, texte.get_rect(center=(450, 450)))
         pygame.display.update()
         horloge.tick(60)
-        continue  # on repart au debut de la boucle : rien n'avance pendant le game over
+        continue  # on repart au debut de la boucle : rien n'avance pendant le game over    
 
     # dessin du fond
     screen.blit(fond,(0,0))
@@ -112,14 +137,10 @@ while running : # boucle infinie pour laisser la fenêtre ouverte
 
     x_mouse , y_mouse = pygame.mouse.get_pos()
     if x_mouse < la_tour.position + 64 and x_mouse > la_tour.position and y_mouse < la_tour.hauteur + 64 and y_mouse > la_tour.hauteur :
-        pygame.draw.circle(screen, (255, 255, 255), (la_tour.position + 32, la_tour.hauteur + 32), la_tour.portee, 1)
+        pygame.draw.circle(screen, (255, 255, 255), (la_tour.position + 32, la_tour.hauteur + 32), la_tour.portee, 1) # cercle de la portée de la tour
         texte = police_score.render(f"{la_tour.prix_amelioration}", True, (0, 0, 0))
         screen.blit(texte, (la_tour.position, la_tour.hauteur - 20))
         screen.blit(piece_image, (la_tour.position + texte.get_width() + 2, la_tour.hauteur - 28)) # la piece vient juste apres le texte
-        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1 and piece >= la_tour.prix_amelioration :
-            la_tour.cadence -= 2 # cadence de tir plus rapide si on clique sur la tour
-            piece -= la_tour.prix_amelioration # chaque clic coute 10 pieces
-            la_tour.prix_amelioration = (la_tour.prix_amelioration * 3)//2 # le prix de l'amelioration double a chaque fois
 
     # le coeur est dessine avant les ennemis pour qu'ils passent devant
     screen.blit(coeur, coeur_rect)
@@ -141,7 +162,8 @@ while running : # boucle infinie pour laisser la fenêtre ouverte
                 compteur = 0
                 # le laser part du centre de la tour, vers l'ennemi
                 liste_balles.append(Classe.Balle(x.position + 32, x.hauteur + 32, dx, dy,x.degats))
-        
+                tir_sound.play() # lecture du son de tir
+                
     
     img = pygame.transform.rotate(la_tour.image, angle)
     # recentrage obligatoire : rotate() agrandit l'image, +32 = demi-taille de la tour
@@ -161,9 +183,11 @@ while running : # boucle infinie pour laisser la fenêtre ouverte
         if mechant.position > 780 :
             liste_ennemis.remove(mechant) # suppression de l'ennemi qui touche le coeur
             vie -= 1
-    
+            
+
     if vie <= 0 : # plus de coeur : la partie est perdue
         game_over = True
+        mort_sound.play() # lecture du son de mort
 
     # deplacement et dessin des lasers
     for balle in liste_balles[:] : # copie : on retire des balles pendant le parcours
@@ -180,6 +204,7 @@ while running : # boucle infinie pour laisser la fenêtre ouverte
                     liste_ennemis.remove(ennemi) # suppression de l'ennemi si il est touché
                     score += 120 # gain par ennemi detruit
                     piece += 6 # pieces gagnees par ennemi detruit
+                    ennemis_sound.play() # lecture du son d'ennemi touché
                 liste_balles.remove(balle) # suppression de la balle si elle touche l'ennemi
                 break  # on ne peut toucher qu'un seul ennemi par balle     
 
