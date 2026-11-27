@@ -175,8 +175,6 @@ while running : # boucle infinie pour laisser la fenêtre ouverte
             if distance < x.portee :
                 cible = y
                 break # on ne tire que sur le premier ennemi dans la portée
-            else:
-                x.compteur = 0 # on ne tire pas si aucun ennemi n'est dans la portée
         if cible is not None:
             # angle en degres ; -90 car les canons de tour.png pointent vers le haut
             x.angle = -math.degrees(math.atan2(dy, dx)) - 90
