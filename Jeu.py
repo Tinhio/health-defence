@@ -20,7 +20,7 @@ mechant = Classe.Ennemi_1() # premier ennemi de la partie
 liste_ennemis.append(mechant)
 
 # creation de la tour posee sur la carte
-la_tour = Classe.Tour('tour_de_base') # tour de base, pas encore amelioree
+la_tour1 = Classe.Tour('tour_de_base') # tour de base, pas encore amelioree
 coeur = pygame.image.load('Image/coeur.png')
 fin_x, fin_y = Classe.coordonnees[-1]  # dernier point du parcours
 coeur_rect = coeur.get_rect(center=(fin_x - 70, fin_y + 24))  # centre sur la piste
@@ -28,10 +28,11 @@ coeur_rect = coeur.get_rect(center=(fin_x - 70, fin_y + 24))  # centre sur la pi
 # petits coeurs de vie : memes proportions que coeur.png
 coeur_redimention = pygame.transform.scale(coeur, (24, 20))
 
-liste_balles = []  # lasers en vol
-compteur = 0  # images ecoulees depuis le dernier tir
+image_menu = pygame.image.load('Image/Menu.png') # image du menu d'accueil
 
-liste_tours = [la_tour] 
+liste_balles = []  # lasers en vol
+
+liste_tours = [la_tour1] 
 
 compteur_apparition = 0 # images ecoulees depuis le dernier ennemi cree
 
@@ -40,6 +41,8 @@ angle = 0  # orientation de la tour
 vie = 3 # vies restantes : autant de coeurs affiches en haut
 
 score = 0 # points gagnes
+
+manche = 1 # niveau de difficulte : plus la manche est elevee, plus les ennemis sont rapides
 
 piece = 20 # argent de depart : de quoi payer une tour de base (20 pieces)
 
@@ -85,26 +88,40 @@ while running : # boucle infinie pour laisser la fenêtre ouverte
             liste_tours = [la_tour]
             vie = 3
             game_over = False
-            compteur = 0
             compteur_apparition = 0
             angle = 0
             mechant = Classe.Ennemi_1()
             liste_ennemis.append(mechant)
             score = 0
+            manche = 1
             piece = 20 # l'argent repart au montant de depart
-            prix = 10 # le prix de l'amelioration repart de zero
+            prix = 20 # le prix de l'amelioration repart de zero
 
-        if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE : # touche Echap
+        x_souris, y_souris = pygame.mouse.get_pos() # position de la souris
+        if (event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE) or (0 < x_souris < 64 and 50 < y_souris < 114 and event.type == pygame.MOUSEBUTTONDOWN and event.button == 1): # touche Echap ou sur le bouton menu
             Menu_options.menu_options(screen, fond, sons_bruitages) # options en pause
 
         # achat de l'amelioration : le clic est traite ici, dans la boucle des evenements
-        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1 :
-            x_clic, y_clic = event.pos
-            if la_tour.position < x_clic < la_tour.position + 64 and la_tour.hauteur < y_clic < la_tour.hauteur + 64 and piece >= la_tour.prix_amelioration :
-                la_tour.cadence -= 2 # cadence de tir plus rapide si on clique sur la tour
-                piece -= la_tour.prix_amelioration # chaque clic coute le prix affiche
-                la_tour.prix_amelioration = (la_tour.prix_amelioration * 3)//2 # le prix augmente a chaque amelioration
-
+        elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1 :
+            tour_cliquee = None
+            for la_tour in liste_tours : # on cherche la tour sous le clic
+                if la_tour.position < x_souris < la_tour.position + 64 and la_tour.hauteur < y_souris < la_tour.hauteur + 64 :
+                    tour_cliquee = la_tour
+                    break # une seule tour sous le clic
+            if tour_cliquee is not None : # clic sur une tour : on l'ameliore si on a l'argent
+                if piece >= tour_cliquee.prix_amelioration :
+                    tour_cliquee.cadence = max(1, tour_cliquee.cadence - 2) # cadence de tir plus rapide, jamais sous 1
+                    piece -= tour_cliquee.prix_amelioration # chaque clic coute le prix affiche
+                    tour_cliquee.prix_amelioration = (tour_cliquee.prix_amelioration * 3)//2 # le prix augmente a chaque amelioration
+            else: # clic dans le vide : on achete une tour de base
+                prix_tour = Classe.Types_tours['tour_de_base']['prix']  # Récupère le prix (20 pièces)
+                if piece >= prix_tour:
+                    piece -= prix_tour  # On retire l'argent
+                    prix_tour += (prix_tour * 2)  # Le prix de la prochaine tour augmente
+                    nouvelle_tour = Classe.Tour('tour_de_base')
+                    nouvelle_tour.position = x_souris - 32  # Centre l'image sur le curseur
+                    nouvelle_tour.hauteur = y_souris - 32
+                    liste_tours.append(nouvelle_tour)
 
     # partie perdue : on affiche l'ecran de fin et on arrete la simulation
     if game_over :
@@ -135,15 +152,19 @@ while running : # boucle infinie pour laisser la fenêtre ouverte
     screen.blit(texte, (640, 105))
     screen.blit(piece_image, (640 + texte.get_width() + 2, 96)) # la piece vient juste apres le texte
 
+
     x_mouse , y_mouse = pygame.mouse.get_pos()
-    if x_mouse < la_tour.position + 64 and x_mouse > la_tour.position and y_mouse < la_tour.hauteur + 64 and y_mouse > la_tour.hauteur :
-        pygame.draw.circle(screen, (255, 255, 255), (la_tour.position + 32, la_tour.hauteur + 32), la_tour.portee, 1) # cercle de la portée de la tour
-        texte = police_score.render(f"{la_tour.prix_amelioration}", True, (0, 0, 0))
-        screen.blit(texte, (la_tour.position, la_tour.hauteur - 20))
-        screen.blit(piece_image, (la_tour.position + texte.get_width() + 2, la_tour.hauteur - 28)) # la piece vient juste apres le texte
+    for la_tour in liste_tours :
+        if x_mouse < la_tour.position + 64 and x_mouse > la_tour.position and y_mouse < la_tour.hauteur + 64 and y_mouse > la_tour.hauteur :
+            pygame.draw.circle(screen, (255, 255, 255), (la_tour.position + 32, la_tour.hauteur + 32), la_tour.portee, 1) # cercle de la portée de la tour
+            texte = police_score.render(f"{la_tour.prix_amelioration}", True, (0, 0, 0))
+            screen.blit(texte, (la_tour.position, la_tour.hauteur - 20))
+            screen.blit(piece_image, (la_tour.position + texte.get_width() + 2, la_tour.hauteur - 28)) # la piece vient juste apres le texte
 
     # le coeur est dessine avant les ennemis pour qu'ils passent devant
     screen.blit(coeur, coeur_rect)
+
+    screen.blit(image_menu, (0, 50)) # bouton menu en bas a droite
 
     # tir continu : un laser toutes les la_tour.cadence images, vers l'ennemi
     for x in liste_tours :
@@ -154,20 +175,23 @@ while running : # boucle infinie pour laisser la fenêtre ouverte
             if distance < x.portee :
                 cible = y
                 break # on ne tire que sur le premier ennemi dans la portée
+            else:
+                x.compteur = 0 # on ne tire pas si aucun ennemi n'est dans la portée
         if cible is not None:
             # angle en degres ; -90 car les canons de tour.png pointent vers le haut
-            angle = -math.degrees(math.atan2(dy, dx)) - 90
-            compteur += 1
-            if compteur >= x.cadence :
-                compteur = 0
+            x.angle = -math.degrees(math.atan2(dy, dx)) - 90
+            x.compteur += 1
+            if x.compteur >= x.cadence :
+                x.compteur = 0
                 # le laser part du centre de la tour, vers l'ennemi
                 liste_balles.append(Classe.Balle(x.position + 32, x.hauteur + 32, dx, dy,x.degats))
                 tir_sound.play() # lecture du son de tir
-                
+
     
-    img = pygame.transform.rotate(la_tour.image, angle)
-    # recentrage obligatoire : rotate() agrandit l'image, +32 = demi-taille de la tour
-    screen.blit(img, img.get_rect(center=(la_tour.position + 32, la_tour.hauteur + 32)))
+    for la_tour in liste_tours :
+        img = pygame.transform.rotate(la_tour.image, la_tour.angle)
+        # recentrage obligatoire : rotate() agrandit l'image, +32 = demi-taille de la tour
+        screen.blit(img, img.get_rect(center=(la_tour.position + 32, la_tour.hauteur + 32)))
 
 
     # apparition d'un nouvel ennemi toutes les INTERVALLE_APPARITION images

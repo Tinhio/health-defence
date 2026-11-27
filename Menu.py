@@ -25,7 +25,6 @@ def menu_accueil(screen, fond, sons):
     jouer = pygame.Rect(300, 320, 280, 56)
     options = pygame.Rect(300, 390, 280, 56)
     quitter = pygame.Rect(300, 460, 280, 56)
-    
 
     horloge = pygame.time.Clock()
 

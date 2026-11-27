@@ -62,7 +62,8 @@ class Tour ():
         self.degats = infos['degats']  # dégâts infligés par le tir
         self.prix = infos['prix']  # prix de la tour
         self.prix_amelioration = (self.prix * 3)//2 - 20  # prix de l'amélioration de la tour
-
+        self.angle = 0  # angle de rotation de la tour, initialisé à 0
+        self.compteur = 0  # images écoulées depuis le dernier tir de cette tour
 
 class Balle ():  # un laser tire par la tour
     def __init__(self, x, y, dx, dy, degats):

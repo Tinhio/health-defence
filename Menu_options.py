@@ -23,7 +23,7 @@ def menu_options(screen, fond, sons):
     moins = pygame.Rect(310, 380, 56, 56)
     plus = pygame.Rect(534, 380, 56, 56)
     retour = pygame.Rect(310, 470, 280, 56)
-
+    
     horloge = pygame.time.Clock()
 
     while True:
