@@ -20,7 +20,6 @@ mechant = Classe.Ennemi_1() # premier ennemi de la partie
 liste_ennemis.append(mechant)
 
 # creation de la tour posee sur la carte
-la_tour1 = Classe.Tour('tour_de_base') # tour de base, pas encore amelioree
 coeur = pygame.image.load('Image/coeur.png')
 fin_x, fin_y = Classe.coordonnees[-1]  # dernier point du parcours
 coeur_rect = coeur.get_rect(center=(fin_x - 70, fin_y + 24))  # centre sur la piste
@@ -32,7 +31,7 @@ image_menu = pygame.image.load('Image/Menu.png') # image du menu d'accueil
 
 liste_balles = []  # lasers en vol
 
-liste_tours = [la_tour1] 
+liste_tours = [] 
 
 compteur_apparition = 0 # images ecoulees depuis le dernier ennemi cree
 
@@ -84,8 +83,7 @@ while running : # boucle infinie pour laisser la fenêtre ouverte
         if event.type == pygame.KEYDOWN and event.key == pygame.K_r and game_over :
             liste_ennemis.clear()
             liste_balles.clear()
-            la_tour = Classe.Tour('tour_de_base')
-            liste_tours = [la_tour]
+            liste_tours = []
             vie = 3
             game_over = False
             compteur_apparition = 0
@@ -95,7 +93,7 @@ while running : # boucle infinie pour laisser la fenêtre ouverte
             score = 0
             manche = 1
             piece = 20 # l'argent repart au montant de depart
-            prix = 20 # le prix de l'amelioration repart de zero
+            prix = 20 # le prix de l'amelioration repart de zero 
 
         x_souris, y_souris = pygame.mouse.get_pos() # position de la souris
         if (event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE) or (0 < x_souris < 64 and 50 < y_souris < 114 and event.type == pygame.MOUSEBUTTONDOWN and event.button == 1): # touche Echap ou sur le bouton menu
@@ -117,7 +115,7 @@ while running : # boucle infinie pour laisser la fenêtre ouverte
                 prix_tour = Classe.Types_tours['tour_de_base']['prix']  # Récupère le prix (20 pièces)
                 if piece >= prix_tour:
                     piece -= prix_tour  # On retire l'argent
-                    prix_tour += (prix_tour * 2)  # Le prix de la prochaine tour augmente
+                    prix_tour = (prix_tour * 2)  # Le prix de la prochaine tour augmente
                     nouvelle_tour = Classe.Tour('tour_de_base')
                     nouvelle_tour.position = x_souris - 32  # Centre l'image sur le curseur
                     nouvelle_tour.hauteur = y_souris - 32
@@ -194,7 +192,7 @@ while running : # boucle infinie pour laisser la fenêtre ouverte
 
     # apparition d'un nouvel ennemi toutes les INTERVALLE_APPARITION images
     compteur_apparition += 1
-    if compteur_apparition >= 180 :
+    if compteur_apparition >= 90 :
         compteur_apparition = 0
         liste_ennemis.append(Classe.Ennemi_1())
 

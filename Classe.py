@@ -4,14 +4,18 @@ from random import randint
 
 
 coordonnees = [
-    (-100, 303),    # entree, a gauche
-    (126, 303),  # premier virage
-    (126, 125),  # montee
-    (305, 125),  # haut du S
-    (305, 363),  # bas du S
-    (546, 363),  # virage du bas
-    (546, 245),  # haut de la remontee
-    (900, 245),  # sortie a droite
+    (-100, 451),    # entree, a gauche
+    (71, 451),      # premier virage
+    (71, 91),       # montee
+    (266, 91),      # haut du S
+    (266, 338),     # bas du S
+    (416, 338),     # virage du bas
+    (416, 156),     # haut de la remontee
+    (576, 156),     # virage
+    (576, 471),     # virage
+    (771, 471),     # virage
+    (771, 176),     # virage
+    (900, 176),     # sortie a droite
 ]
 
 class Ennemi_1() : # classe pour créer les ennemis
