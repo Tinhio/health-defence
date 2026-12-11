@@ -22,7 +22,7 @@ liste_ennemis.append(mechant)
 # creation de la tour posee sur la carte
 coeur = pygame.image.load('Image/coeur.png')
 fin_x, fin_y = Classe.coordonnees[-1]  # dernier point du parcours
-coeur_rect = coeur.get_rect(center=(fin_x - 70, fin_y + 24))  # centre sur la piste
+coeur_rect = coeur.get_rect(center=(fin_x - 30, fin_y + 12))  # centre sur la piste
 
 # petits coeurs de vie : memes proportions que coeur.png
 coeur_redimention = pygame.transform.scale(coeur, (24, 20))
@@ -189,18 +189,18 @@ while running : # boucle infinie pour laisser la fenêtre ouverte
         # recentrage obligatoire : rotate() agrandit l'image, +32 = demi-taille de la tour
         screen.blit(img, img.get_rect(center=(la_tour.position + 32, la_tour.hauteur + 32)))
 
-
-    # apparition d'un nouvel ennemi toutes les INTERVALLE_APPARITION images
-    compteur_apparition += 1
-    if compteur_apparition >= 90 :
-        compteur_apparition = 0
-        liste_ennemis.append(Classe.Ennemi_1())
+    for i in range(3):
+        compteur_apparition += 1
+        if compteur_apparition >= 90 :
+            compteur_apparition = 0
+            liste_ennemis.append(Classe.Ennemi_1())
+    
 
     for mechant in liste_ennemis[:] :  # copie : on retire des ennemis pendant le parcours
         mechant.deplacer()
         screen.blit(mechant.image, (mechant.position, mechant.hauteur))
         # contact avec le coeur : l'ennemi est detruit et fait perdre une vie
-        if mechant.position > 780 :
+        if mechant.position > 800 :
             liste_ennemis.remove(mechant) # suppression de l'ennemi qui touche le coeur
             vie -= 1
             

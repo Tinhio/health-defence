@@ -5,15 +5,15 @@ from random import randint
 
 coordonnees = [
     (-100, 451),    # entree, a gauche
-    (71, 451),      # premier virage
-    (71, 91),       # montee
-    (266, 91),      # haut du S
-    (266, 338),     # bas du S
-    (416, 338),     # virage du bas
-    (416, 156),     # haut de la remontee
-    (576, 156),     # virage
-    (576, 471),     # virage
-    (771, 471),     # virage
+    (55, 451),      # premier virage
+    (55, 70),       # montee
+    (256, 70),      # haut du S
+    (256, 318),     # bas du S
+    (410, 318),     # virage du bas
+    (410, 140),     # haut de la remontee
+    (580, 140),     # virage
+    (580, 476),     # virage
+    (771, 476),     # virage
     (771, 176),     # virage
     (900, 176),     # sortie a droite
 ]
